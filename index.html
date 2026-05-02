@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#7c3aed" />
+<title>Snap & Track — Kid Food Tracker</title>
+<style>
+  :root {
+    --bg: #f7f5ff;
+    --card: #ffffff;
+    --ink: #1f2233;
+    --ink-soft: #5b6075;
+    --muted: #9aa0b4;
+    --border: #ece9f7;
+    --accent: #7c3aed;
+    --accent-soft: #ede9fe;
+    --water: #2dd4ff;
+    --water-soft: #d8f6ff;
+    --good: #16a34a;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --shadow: 0 10px 30px -12px rgba(40, 30, 90, 0.18);
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: linear-gradient(180deg, #f7f5ff 0%, #fdf6ff 100%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; font-size: 16px; }
+  img { max-width: 100%; }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 16px 96px;
+    min-height: 100vh;
+    position: relative;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 20px; letter-spacing: -0.01em;
+  }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 12px;
+    background: linear-gradient(135deg, #a78bfa, #f472b6);
+    display: grid; place-items: center; color: white;
+    box-shadow: var(--shadow);
+  }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    border: 1px solid var(--border);
+    background: white; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 18px;
+  }
+  .stack > * + * { margin-top: 14px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row.between { justify-content: space-between; }
+  .grow { flex: 1; }
+
+  h1 { font-size: 24px; margin: 4px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .label { font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; display: block; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  .field {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: white;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+    transition: transform 0.05s, filter 0.15s;
+  }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:active { transform: translateY(1px); }
+  .btn.secondary { background: white; color: var(--ink); border-color: var(--border); }
+  .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.danger { background: #fee2e2; color: #b91c1c; }
+  .btn.full { width: 100%; }
+  .btn.lg { padding: 16px 18px; font-size: 17px; border-radius: 16px; }
+  .btn.water { background: var(--water); color: #073647; }
+
+  /* PROFILE PICKER */
+  .grid-profiles {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  }
+  .profile-tile {
+    aspect-ratio: 1 / 1;
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    background: white;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+    color: var(--ink); font-weight: 700;
+    box-shadow: var(--shadow);
+    transition: transform 0.08s;
+  }
+  .profile-tile:hover { transform: translateY(-2px); }
+  .avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: white; font-weight: 800; font-size: 28px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+  }
+  .avatar.sm { width: 36px; height: 36px; font-size: 15px; }
+  .avatar.md { width: 48px; height: 48px; font-size: 18px; }
+  .add-tile {
+    aspect-ratio: 1 / 1;
+    border-radius: 22px;
+    border: 2px dashed #d6d2ea;
+    background: rgba(255,255,255,0.6);
+    display: grid; place-items: center;
+    color: var(--accent);
+    font-weight: 700;
+    gap: 8px;
+  }
+  .add-tile:hover { background: var(--accent-soft); }
+
+  .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-dot {
+    width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent;
+    cursor: pointer;
+  }
+  .color-dot.selected { border-color: var(--ink); transform: scale(1.05); }
+
+  /* DASHBOARD */
+  .greet { display: flex; align-items: center; gap: 12px; }
+  .greet .who { font-size: 22px; font-weight: 800; }
+  .greet .date { color: var(--muted); font-size: 13px; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: white;
+    padding: 14px;
+  }
+  .stat .top { display: flex; align-items: center; justify-content: space-between; }
+  .stat .label { font-size: 12px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat .value { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .stat .sub { font-size: 12px; color: var(--muted); }
+
+  .ring-wrap { position: relative; display: inline-grid; place-items: center; }
+  .ring-wrap .ring-text {
+    position: absolute; text-align: center; line-height: 1;
+  }
+  .ring-text .num { font-size: 22px; font-weight: 800; }
+  .ring-text .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .cup-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .cup {
+    width: 26px; height: 32px;
+    border: 2px solid var(--water);
+    border-radius: 4px 4px 8px 8px;
+    background: white;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .cup.full { background: var(--water); }
+
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quick-actions .btn { padding: 18px 10px; font-size: 16px; border-radius: 18px; }
+
+  .entry-list { display: flex; flex-direction: column; gap: 8px; }
+  .entry {
+    display: flex; gap: 12px; align-items: center;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: white;
+  }
+  .entry .thumb {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--accent-soft);
+    display: grid; place-items: center;
+    color: var(--accent);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .entry .thumb.water { background: var(--water-soft); color: #07739c; }
+  .entry .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .entry .meta { flex: 1; min-width: 0; }
+  .entry .meta .name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .meta .sub { font-size: 12px; color: var(--muted); }
+  .entry .amount { font-weight: 800; font-size: 14px; color: var(--ink); }
+  .entry .x {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: transparent; border: none; color: var(--muted);
+  }
+  .entry .x:hover { color: var(--bad); background: #fee2e2; }
+
+  /* MODALS / VIEWS */
+  .view { animation: fade 0.2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .photo-frame {
+    width: 100%; aspect-ratio: 4/3;
+    border-radius: 18px;
+    background: var(--accent-soft);
+    display: grid; place-items: center;
+    color: var(--accent);
+    overflow: hidden;
+    border: 1px dashed #d6d2ea;
+  }
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pill.warn { background: #fef3c7; color: #92400e; }
+  .pill.good { background: #dcfce7; color: #166534; }
+
+  .progressbar {
+    width: 100%; height: 10px; border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .progressbar > div { height: 100%; background: var(--accent); transition: width 0.4s; }
+  .progressbar.water > div { background: var(--water); }
+
+  .toast-wrap {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: 24px; z-index: 200;
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--ink); color: white;
+    padding: 10px 16px; border-radius: 999px;
+    font-size: 14px;
+    box-shadow: var(--shadow);
+    animation: pop 0.25s ease;
+  }
+  .toast.error { background: #b91c1c; }
+  .toast.success { background: #166534; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+    z-index: 50;
+  }
+  .nav button {
+    background: transparent; border: none;
+    padding: 8px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--muted); font-size: 11px; font-weight: 700;
+    border-radius: 10px;
+  }
+  .nav button.active { color: var(--accent); background: var(--accent-soft); }
+
+  .day-header {
+    font-size: 13px; color: var(--muted); margin: 14px 0 6px;
+    text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;
+  }
+
+  .icon { width: 22px; height: 22px; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke: currentColor; }
+  .icon.lg { width: 28px; height: 28px; }
+  .icon.xl { width: 36px; height: 36px; }
+
+  .splash {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  .splash .big-logo {
+    width: 96px; height: 96px; border-radius: 28px;
+    background: linear-gradient(135deg, #a78bfa, #f472b6);
+    display: grid; place-items: center; color: white;
+    box-shadow: 0 18px 40px -10px rgba(124, 58, 237, 0.4);
+    margin-bottom: 16px;
+  }
+
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pin-grid .btn { padding: 18px; font-size: 22px; border-radius: 16px; }
+  .pin-display {
+    display: flex; gap: 10px; justify-content: center;
+    margin: 10px 0 18px;
+  }
+  .pin-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--border);
+    background: white;
+  }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+
+  details.block {
+    background: white; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  }
+  details.block summary { cursor: pointer; font-weight: 700; }
+
+  .empty {
+    text-align: center; padding: 24px 12px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ================================================================
+   Snap & Track — kid-friendly food + water tracker
+   Single-file app. Data lives in localStorage.
+   ================================================================ */
+
+// ---------- icons (inline SVG strings) ----------
+const ICONS = {
+  camera: '<svg class="icon" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>',
+  cameraLg: '<svg class="icon xl" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>',
+  drop: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></svg>',
+  dropLg: '<svg class="icon xl" viewBox="0 0 24 24"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></svg>',
+  plus: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  back: '<svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  gear: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  home: '<svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2v-9z"/></svg>',
+  history: '<svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
+  trash: '<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+  user: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  check: '<svg class="icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+  sparkle: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>',
+};
+
+// ---------- storage layer ----------
+const STORE_KEY = 'snapTrackV1';
+const PALETTE = ['#7c3aed','#ec4899','#06b6d4','#22c55e','#f59e0b','#ef4444','#8b5cf6','#0ea5e9'];
+
+const defaultStore = () => ({
+  version: 1,
+  users: [],
+  entries: [], // {id,userId,type:'food'|'water',ts,calories?,foodName?,photo?,ml?}
+  settings: { apiKey: '', parentPin: '', model: 'claude-haiku-4-5-20251001' },
+  active: null, // user id of currently logged in
+});
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultStore();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultStore(), parsed);
+  } catch (e) {
+    console.warn('store read failed', e);
+    return defaultStore();
+  }
+}
+function saveStore() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast('Storage full — try clearing old days in Settings.', 'error');
+  }
+}
+
+let state = loadStore();
+
+// ---------- helpers ----------
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const todayKey = (d = new Date()) => {
+  const yr = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  return `${yr}-${mo}-${da}`;
+};
+const tsKey = (ts) => todayKey(new Date(ts));
+const fmtDate = (d) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+const fmtShortDate = (d) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+function initials(name) {
+  return (name || '?')
+    .split(/\s+/).map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+}
+function profileSummary(u) {
+  const parts = [];
+  parts.push(`Age ${u.age}`);
+  if (u.gender === 'male') parts.push('Male');
+  else if (u.gender === 'female') parts.push('Female');
+  if (u.heightCm) parts.push(`${u.heightCm} cm`);
+  if (u.weightKg) parts.push(`${u.weightKg} kg`);
+  return parts.join(' · ');
+}
+function defaultGoals(age, gender, heightCm, weightKg) {
+  // If we have weight/height/age, use Mifflin–St Jeor BMR × 1.4 (lightly active).
+  const a = Math.max(2, parseInt(age) || 8);
+  const w = parseFloat(weightKg) || 0;
+  const h = parseFloat(heightCm) || 0;
+  let calories;
+  if (w > 0 && h > 0) {
+    const bmr = (gender === 'female')
+      ? (10 * w + 6.25 * h - 5 * a - 161)
+      : (10 * w + 6.25 * h - 5 * a + 5); // male / unspecified default
+    calories = Math.round((bmr * 1.4) / 50) * 50; // round to nearest 50
+    calories = Math.max(800, Math.min(5000, calories));
+  } else {
+    // Age-only fallback
+    if (a <= 4) calories = 1200;
+    else if (a <= 8) calories = 1500;
+    else if (a <= 12) calories = 1800;
+    else if (a <= 17) calories = 2200;
+    else calories = (gender === 'female') ? 2000 : 2500;
+  }
+  // Water: ~30 ml/kg if we have weight; otherwise age-based.
+  let waterMl;
+  if (w > 0) {
+    waterMl = Math.round((w * 33) / 50) * 50;
+    waterMl = Math.max(800, Math.min(5000, waterMl));
+  } else {
+    waterMl = a <= 4 ? 1000 : a <= 8 ? 1400 : a <= 12 ? 1800 : a <= 17 ? 2200 : 2500;
+  }
+  return { calorieGoal: calories, waterGoalMl: waterMl };
+}
+
+const CUP_ML = 240;
+
+function toast(msg, kind = '') {
+  const wrap = $('#toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = 0; el.style.transform = 'translateY(8px)'; }, 2200);
+  setTimeout(() => el.remove(), 2600);
+}
+
+// ---------- routing ----------
+const route = {
+  current: 'splash',
+  data: null,
+  go(name, data) {
+    this.current = name;
+    this.data = data || null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  },
+};
+
+// ---------- views ----------
+function render() {
+  const root = $('#root');
+  let html = '';
+  switch (route.current) {
+    case 'splash':       html = viewSplash(); break;
+    case 'profiles':     html = viewProfiles(); break;
+    case 'newProfile':   html = viewProfileForm(); break;
+    case 'editProfile':  html = viewProfileForm(route.data); break;
+    case 'pin':          html = viewPin(route.data); break;
+    case 'home':         html = viewHome(); break;
+    case 'addFood':      html = viewAddFood(); break;
+    case 'history':      html = viewHistory(); break;
+    case 'me':           html = viewMe(); break;
+    case 'settings':     html = viewSettings(); break;
+    case 'parentPin':    html = viewParentPin(); break;
+    default:             html = viewProfiles();
+  }
+  root.innerHTML = html;
+  bind();
+}
+
+// ---------- splash ----------
+function viewSplash() {
+  return `
+    <div class="splash view">
+      <div class="big-logo">
+        <svg class="icon xl" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8h3l2-3h8l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </div>
+      <h1>Snap &amp; Track</h1>
+      <p class="muted" style="max-width:300px">Snap a photo of what you eat and track your water all day. Made for kids.</p>
+      <div style="height:18px"></div>
+      <button class="btn lg" data-go="profiles">Get Started</button>
+    </div>
+  `;
+}
+
+// ---------- profile picker ----------
+function viewProfiles() {
+  const tiles = state.users.map(u => `
+    <button class="profile-tile" data-pick="${u.id}">
+      <div class="avatar" style="background:${u.color}">${initials(u.name)}</div>
+      <div>${escapeHtml(u.name)}</div>
+      <div class="small muted">Age ${u.age}</div>
+    </button>
+  `).join('');
+  const addTile = `
+    <button class="add-tile" data-go="newProfile">
+      ${ICONS.plus.replace('class="icon"','class="icon lg"')}
+      <span>New kid</span>
+    </button>
+  `;
+  return `
+    <div class="view">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">${ICONS.camera}</div>
+          <span>Snap &amp; Track</span>
+        </div>
+        <button class="icon-btn" data-go="parentPin" title="Parent settings">${ICONS.gear}</button>
+      </div>
+      <h1>Who's tracking today?</h1>
+      <div class="grid-profiles">
+        ${tiles}
+        ${addTile}
+      </div>
+      ${state.users.length === 0 ? `
+        <div class="card" style="margin-top:18px;text-align:center">
+          <div class="muted small">No kids yet. Tap <b>New kid</b> to make a profile.</div>
+        </div>` : ''}
+    </div>
+  `;
+}
+
+// ---------- profile form (new + edit) ----------
+function viewProfileForm(existing) {
+  const isEdit = !!existing;
+  const u = existing || { name: '', age: 8, gender: '', heightCm: '', weightKg: '', color: PALETTE[0], pin: '', calorieGoal: 1500, waterGoalMl: 1400 };
+  const colorRow = PALETTE.map(c => `
+    <div class="color-dot ${c === u.color ? 'selected' : ''}" data-color="${c}" style="background:${c}"></div>
+  `).join('');
+  return `
+    <div class="view">
+      <div class="topbar">
+        <button class="icon-btn" data-go="profiles">${ICONS.back}</button>
+        <div class="brand">${isEdit ? 'Edit profile' : 'New kid profile'}</div>
+        <div style="width:38px"></div>
+      </div>
+      <div class="card stack">
+        <div>
+          <label class="label">Name</label>
+          <input class="field" id="f-name" value="${escapeAttr(u.name)}" placeholder="e.g. Maya" />
+        </div>
+        <div class="row" style="gap:10px">
+          <div class="grow">
+            <label class="label">Age</label>
+            <input class="field" id="f-age" type="number" min="2" step="1" value="${u.age}" />
+          </div>
+          <div class="grow">
+            <label class="label">Gender</label>
+            <select class="field" id="f-gender">
+              <option value="" ${!u.gender?'selected':''}>Prefer not to say</option>
+              <option value="male" ${u.gender==='male'?'selected':''}>Male</option>
+              <option value="female" ${u.gender==='female'?'selected':''}>Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="gap:10px">
+          <div class="grow">
+            <label class="label">Height (cm)</label>
+            <input class="field" id="f-height" type="number" min="50" max="250" step="1" value="${u.heightCm || ''}" placeholder="e.g. 130" />
+          </div>
+          <div class="grow">
+            <label class="label">Weight (kg)</label>
+            <input class="field" id="f-weight" type="number" min="10" max="250" step="0.1" value="${u.weightKg || ''}" placeholder="e.g. 30" />
+          </div>
+          <div class="grow">
+            <label class="label">PIN (optional)</label>
+            <input class="field" id="f-pin" type="number" inputmode="numeric" maxlength="4" value="${escapeAttr(u.pin || '')}" placeholder="4 digits" />
+          </div>
+        </div>
+        <div>
+          <label class="label">Color</label>
+          <div class="color-row" id="color-row">${colorRow}</div>
+        </div>
+        <div class="row" style="gap:10px">
+          <div class="grow">
+            <label class="label">Daily calories goal</label>
+            <input class="field" id="f-cal" type="number" min="500" max="5000" step="50" value="${u.calorieGoal}" />
+          </div>
+          <div class="grow">
+            <label class="label">Daily water (ml)</label>
+            <input class="field" id="f-water" type="number" min="200" max="5000" step="50" value="${u.waterGoalMl}" />
+          </div>
+        </div>
+        <div class="small muted" id="goal-hint">Goals auto-fill from age, gender, height &amp; weight when provided — adjust anytime.</div>
+        <div class="row" style="gap:8px">
+          <button class="btn full" id="save-profile">${isEdit ? 'Save changes' : 'Create profile'}</button>
+        </div>
+        ${isEdit ? `
+          <button class="btn danger full" id="delete-profile">Delete this profile</button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// ---------- PIN entry ----------
+function viewPin(ctx) {
+  // ctx: { userId, attempt: '' }
+  const user = state.users.find(u => u.id === ctx.userId);
+  const enteredLen = (ctx.attempt || '').length;
+  const dots = [0,1,2,3].map(i => `<div class="pin-dot ${i < enteredLen ? 'filled' : ''}"></div>`).join('');
+  const pad = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  const padHtml = pad.map(k => k === '' ? '<div></div>' :
+    `<button class="btn secondary" data-key="${k}">${k}</button>`).join('');
+  return `
+    <div class="view">
+      <div class="topbar">
+        <button class="icon-btn" data-go="profiles">${ICONS.back}</button>
+        <div class="brand">${escapeHtml(user.name)}'s PIN</div>
+        <div style="width:38px"></div>
+      </div>
+      <div class="card stack" style="text-align:center">
+        <div class="avatar" style="margin:6px auto;background:${user.color}">${initials(user.name)}</div>
+        <div class="muted small">Enter your 4-digit PIN</div>
+        <div class="pin-display">${dots}</div>
+        <div class="pin-grid">${padHtml}</div>
+      </div>
+    </div>
+  `;
+}
+
+function viewParentPin() {
+  // for entering parent settings if a parent PIN is set
+  const set = !!(state.settings.parentPin && state.settings.parentPin.length);
+  return `
+    <div class="view">
+      <div class="topbar">
+        <button class="icon-btn" data-go="profiles">${ICONS.back}</button>
+        <div class="brand">Parent area</div>
+        <div style="width:38px"></div>
+      </div>
+      <div class="card stack" style="text-align:center">
+        ${set ? `
+          <div class="muted small">Enter parent PIN to continue</div>
+          <input class="field" id="pp" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autofocus style="text-align:center;font-size:22px;letter-spacing:6px" />
+          <button class="btn full" id="pp-go">Continue</button>
+          <button class="btn ghost full" data-go="profiles">Cancel</button>
+        ` : `
+          <div class="muted small">No parent PIN set yet — set one in Settings to lock this area.</div>
+          <button class="btn full" data-go="settings">Open settings</button>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// ---------- HOME ----------
+function viewHome() {
+  const u = currentUser();
+  if (!u) { route.go('profiles'); return ''; }
+  const today = todayKey();
+  const todayEntries = state.entries.filter(e => e.userId === u.id && tsKey(e.ts) === today)
+    .sort((a,b) => b.ts - a.ts);
+  const calToday = todayEntries.filter(e => e.type === 'food').reduce((s,e) => s + (+e.calories||0), 0);
+  const waterToday = todayEntries.filter(e => e.type === 'water').reduce((s,e) => s + (+e.ml||0), 0);
+  const calPct = Math.min(1, u.calorieGoal ? calToday / u.calorieGoal : 0);
+  const waterPct = Math.min(1, u.waterGoalMl ? waterToday / u.waterGoalMl : 0);
+  const cupsTaken = Math.round(waterToday / CUP_ML);
+  const cupsGoal = Math.max(1, Math.round(u.waterGoalMl / CUP_ML));
+  const cups = Array.from({length: cupsGoal}, (_,i) => `<div class="cup ${i < cupsTaken ? 'full' : ''}"></div>`).join('');
+
+  const entriesHtml = todayEntries.length === 0 ? `
+    <div class="empty">Nothing tracked yet today. Tap a button above to start!</div>
+  ` : todayEntries.map(entryRowHtml).join('');
+
+  return `
+    <div class="view">
+      ${topBar(u)}
+      <div class="greet" style="margin:6px 0 14px">
+        <div class="avatar md" style="background:${u.color}">${initials(u.name)}</div>
+        <div>
+          <div class="who">Hi ${escapeHtml(u.name.split(' ')[0])}!</div>
+          <div class="date">${escapeHtml(fmtDate(new Date()))}</div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="top">
+            <span class="label">Calories</span>
+            <span style="color:var(--accent)">${ICONS.sparkle}</span>
+          </div>
+          <div class="value">${calToday}</div>
+          <div class="sub">of ${u.calorieGoal} kcal</div>
+          <div class="progressbar" style="margin-top:8px"><div style="width:${(calPct*100).toFixed(0)}%"></div></div>
+        </div>
+        <div class="stat">
+          <div class="top">
+            <span class="label">Water</span>
+            <span style="color:var(--water)">${ICONS.drop}</span>
+          </div>
+          <div class="value">${waterToday}<span class="small muted"> ml</span></div>
+          <div class="sub">of ${u.waterGoalMl} ml · ${cupsTaken}/${cupsGoal} cups</div>
+          <div class="cup-row">${cups}</div>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="quick-actions">
+        <button class="btn lg" data-go="addFood">${ICONS.cameraLg}<span>Snap food</span></button>
+        <button class="btn water lg" id="add-cup">${ICONS.dropLg}<span>+ 1 cup</span></button>
+      </div>
+
+      <div style="height:18px"></div>
+
+      <h2>Today</h2>
+      <div class="entry-list">${entriesHtml}</div>
+
+      ${bottomNav('home')}
+    </div>
+  `;
+}
+
+function topBar(u) {
+  return `
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">${ICONS.camera}</div>
+        <span>Snap &amp; Track</span>
+      </div>
+      <button class="icon-btn" data-go="profiles" title="Switch kid">${ICONS.user}</button>
+    </div>
+  `;
+}
+
+function entryRowHtml(e) {
+  if (e.type === 'water') {
+    const cups = Math.round((e.ml || 0) / CUP_ML);
+    return `
+      <div class="entry">
+        <div class="thumb water">${ICONS.drop}</div>
+        <div class="meta">
+          <div class="name">Water</div>
+          <div class="sub">${fmtTime(e.ts)} · ${cups} cup${cups===1?'':'s'}</div>
+        </div>
+        <div class="amount" style="color:#07739c">${e.ml} ml</div>
+        <button class="x" data-del="${e.id}" title="Remove">${ICONS.trash}</button>
+      </div>
+    `;
+  }
+  const thumb = e.photo
+    ? `<img src="${e.photo}" alt="" />`
+    : ICONS.camera;
+  return `
+    <div class="entry">
+      <div class="thumb">${thumb}</div>
+      <div class="meta">
+        <div class="name">${escapeHtml(e.foodName || 'Food')}</div>
+        <div class="sub">${fmtTime(e.ts)}${e.notes ? ' · ' + escapeHtml(e.notes) : ''}</div>
+      </div>
+      <div class="amount">${e.calories || 0} kcal</div>
+      <button class="x" data-del="${e.id}" title="Remove">${ICONS.trash}</button>
+    </div>
+  `;
+}
+
+// ---------- ADD FOOD ----------
+function viewAddFood() {
+  const u = currentUser(); if (!u) { route.go('profiles'); return ''; }
+  return `
+    <div class="view">
+      <div class="topbar">
+        <button class="icon-btn" data-go="home">${ICONS.back}</button>
+        <div class="brand">Snap food</div>
+        <div style="width:38px"></div>
+      </div>
+      <div class="card stack">
+        <div class="photo-frame" id="photo-frame">${ICONS.cameraLg}</div>
+        <div class="row" style="gap:8px">
+          <input type="file" id="file" accept="image/*" capture="environment" style="display:none" />
+          <button class="btn full" id="pick-photo">Choose / take photo</button>
+        </div>
+
+        <div id="ai-area" style="display:none">
+          <div class="row between">
+            <span class="pill" id="ai-status">Ready</span>
+            <button class="btn ghost small" id="reanalyze" style="display:none">Re-analyze</button>
+          </div>
+          <div style="height:10px"></div>
+          <label class="label">What is it?</label>
+          <input class="field" id="food-name" placeholder="e.g. Apple, mac and cheese" />
+          <div style="height:10px"></div>
+          <label class="label">Calories (kcal)</label>
+          <input class="field" id="food-cal" type="number" min="0" step="5" placeholder="0" />
+          <div style="height:10px"></div>
+          <label class="label">Notes (optional)</label>
+          <input class="field" id="food-notes" placeholder="e.g. small bowl, with milk" />
+        </div>
+
+        <button class="btn full" id="save-food" disabled>Save meal</button>
+        <div class="small muted" id="api-hint" style="display:none">
+          Tip: ask a parent to add an Anthropic API key in Settings to use auto-detection.
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- HISTORY ----------
+function viewHistory() {
+  const u = currentUser(); if (!u) { route.go('profiles'); return ''; }
+  // group entries by day for the last 7 days
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = todayKey(d);
+    const ents = state.entries.filter(e => e.userId === u.id && tsKey(e.ts) === key)
+      .sort((a,b) => b.ts - a.ts);
+    const cal = ents.filter(e => e.type==='food').reduce((s,e) => s + (+e.calories||0), 0);
+    const water = ents.filter(e => e.type==='water').reduce((s,e) => s + (+e.ml||0), 0);
+    days.push({ key, date: d, ents, cal, water });
+  }
+  const blocks = days.map(d => {
+    const cPct = Math.min(1, u.calorieGoal ? d.cal / u.calorieGoal : 0);
+    const wPct = Math.min(1, u.waterGoalMl ? d.water / u.waterGoalMl : 0);
+    return `
+      <details class="block" ${d.key === todayKey() ? 'open' : ''}>
+        <summary>
+          <div class="row between">
+            <div>
+              <div>${escapeHtml(fmtShortDate(d.date))}${d.key===todayKey()?' · Today':''}</div>
+              <div class="small muted">${d.cal} kcal · ${d.water} ml</div>
+            </div>
+            <div style="min-width:120px">
+              <div class="progressbar"><div style="width:${(cPct*100).toFixed(0)}%"></div></div>
+              <div style="height:4px"></div>
+              <div class="progressbar water"><div style="width:${(wPct*100).toFixed(0)}%"></div></div>
+            </div>
+          </div>
+        </summary>
+        <div style="height:10px"></div>
+        <div class="entry-list">
+          ${d.ents.length === 0 ? '<div class="empty small">No entries</div>' : d.ents.map(entryRowHtml).join('')}
+        </div>
+      </details>
+    `;
+  }).join('<div style="height:10px"></div>');
+
+  return `
+    <div class="view">
+      ${topBar(u)}
+      <h1>History</h1>
+      <div class="muted small" style="margin-bottom:12px">Last 7 days for ${escapeHtml(u.name)}</div>
+      ${blocks}
+      ${bottomNav('history')}
+    </div>
+  `;
+}
+
+// ---------- ME ----------
+function viewMe() {
+  const u = currentUser(); if (!u) { route.go('profiles'); return ''; }
+  // last 7-day averages
+  const days = 7;
+  let cal = 0, water = 0, n = 0;
+  for (let i = 0; i < days; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = todayKey(d);
+    const ents = state.entries.filter(e => e.userId === u.id && tsKey(e.ts) === key);
+    if (ents.length) {
+      n++;
+      cal += ents.filter(e => e.type==='food').reduce((s,e) => s + (+e.calories||0), 0);
+      water += ents.filter(e => e.type==='water').reduce((s,e) => s + (+e.ml||0), 0);
+    }
+  }
+  const avgCal = n ? Math.round(cal / n) : 0;
+  const avgWater = n ? Math.round(water / n) : 0;
+  return `
+    <div class="view">
+      ${topBar(u)}
+      <h1>My profile</h1>
+      <div class="card stack">
+        <div class="row" style="gap:14px">
+          <div class="avatar" style="background:${u.color}">${initials(u.name)}</div>
+          <div>
+            <div style="font-weight:800;font-size:18px">${escapeHtml(u.name)}</div>
+            <div class="small muted">${profileSummary(u)}</div>
+            <div class="small muted">Goal ${u.calorieGoal} kcal / ${u.waterGoalMl} ml</div>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="label">7-day avg calories</div>
+            <div class="value">${avgCal}</div>
+            <div class="sub">across ${n} active day${n===1?'':'s'}</div>
+          </div>
+          <div class="stat">
+            <div class="label">7-day avg water</div>
+            <div class="value">${avgWater}<span class="small muted"> ml</span></div>
+            <div class="sub">across ${n} active day${n===1?'':'s'}</div>
+          </div>
+        </div>
+        <button class="btn secondary full" data-go="editProfile" data-edit="${u.id}">Edit profile</button>
+        <button class="btn ghost full" data-go="profiles">Switch kid</button>
+      </div>
+      ${bottomNav('me')}
+    </div>
+  `;
+}
+
+// ---------- SETTINGS (parent area) ----------
+function viewSettings() {
+  const usersHtml = state.users.length === 0
+    ? '<div class="empty small">No profiles</div>'
+    : state.users.map(u => `
+        <div class="entry">
+          <div class="avatar sm" style="background:${u.color}">${initials(u.name)}</div>
+          <div class="meta">
+            <div class="name">${escapeHtml(u.name)}</div>
+            <div class="sub">${profileSummary(u)} · ${u.calorieGoal} kcal · ${u.waterGoalMl} ml${u.pin?' · PIN set':''}</div>
+          </div>
+          <button class="btn secondary" data-go="editProfile" data-edit="${u.id}">Edit</button>
+        </div>
+      `).join('');
+  return `
+    <div class="view">
+      <div class="topbar">
+        <button class="icon-btn" data-go="profiles">${ICONS.back}</button>
+        <div class="brand">Parent settings</div>
+        <div style="width:38px"></div>
+      </div>
+
+      <h2>AI vision (food recognition)</h2>
+      <div class="card stack">
+        <div class="small muted">
+          The app sends each food photo directly from this browser to Anthropic to identify the food and estimate calories.
+          Your API key stays in this browser. Estimates are approximate — adjust before saving.
+        </div>
+        <div>
+          <label class="label">Anthropic API key</label>
+          <input class="field" id="api-key" type="password" placeholder="sk-ant-..." value="${escapeAttr(state.settings.apiKey || '')}" />
+        </div>
+        <div>
+          <label class="label">Model</label>
+          <select class="field" id="model">
+            <option value="claude-haiku-4-5-20251001" ${state.settings.model==='claude-haiku-4-5-20251001'?'selected':''}>Claude Haiku 4.5 (fast & cheap)</option>
+            <option value="claude-sonnet-4-6" ${state.settings.model==='claude-sonnet-4-6'?'selected':''}>Claude Sonnet 4.6 (more accurate)</option>
+          </select>
+        </div>
+        <button class="btn full" id="save-api">Save</button>
+        <button class="btn ghost full" id="test-api">Test the connection</button>
+      </div>
+
+      <div style="height:18px"></div>
+      <h2>Parent PIN</h2>
+      <div class="card stack">
+        <div class="small muted">Optional — set a PIN to keep the Parent area private.</div>
+        <input class="field" id="parent-pin" type="number" inputmode="numeric" maxlength="6" placeholder="4–6 digits" value="${escapeAttr(state.settings.parentPin || '')}" />
+        <button class="btn full" id="save-pin">Save PIN</button>
+      </div>
+
+      <div style="height:18px"></div>
+      <h2>Profiles</h2>
+      <div class="entry-list">
+        ${usersHtml}
+      </div>
+      <div style="height:8px"></div>
+      <button class="btn full" data-go="newProfile">${ICONS.plus}<span>Add a kid</span></button>
+
+      <div style="height:18px"></div>
+      <h2>Data</h2>
+      <div class="card stack">
+        <button class="btn secondary full" id="export">Export all data (JSON)</button>
+        <button class="btn secondary full" id="prune">Clear entries older than 30 days</button>
+        <button class="btn danger full" id="reset">Reset everything</button>
+      </div>
+      <div style="height:24px"></div>
+    </div>
+  `;
+}
+
+// ---------- bottom nav ----------
+function bottomNav(active) {
+  const item = (key, label, icon) => `
+    <button class="${active===key?'active':''}" data-go="${key}">${icon}<span>${label}</span></button>
+  `;
+  return `
+    <div class="nav">
+      ${item('home','Today',ICONS.home)}
+      ${item('addFood','Add', ICONS.camera)}
+      ${item('history','History', ICONS.history)}
+      ${item('me','Me', ICONS.user)}
+    </div>
+  `;
+}
+
+// ---------- helpers / sanitize ----------
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+function currentUser() {
+  return state.users.find(u => u.id === state.active) || null;
+}
+
+// ---------- event binding ----------
+function bind() {
+  // generic data-go
+  $$('[data-go]').forEach(el => {
+    el.addEventListener('click', (ev) => {
+      const target = el.dataset.go;
+      const editId = el.dataset.edit;
+      if (target === 'editProfile' && editId) {
+        const u = state.users.find(x => x.id === editId);
+        return route.go('editProfile', u);
+      }
+      route.go(target);
+    });
+  });
+  // delete entries
+  $$('[data-del]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.del;
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveStore();
+      render();
+    });
+  });
+  // pick profile
+  $$('[data-pick]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.pick;
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      if (u.pin && u.pin.length) {
+        route.go('pin', { userId: id, attempt: '' });
+      } else {
+        state.active = id; saveStore();
+        route.go('home');
+      }
+    });
+  });
+
+  // -------- profile form --------
+  if (route.current === 'newProfile' || route.current === 'editProfile') {
+    const initial = (route.data && route.data.color) || PALETTE[0];
+    let chosen = initial;
+    $$('#color-row .color-dot').forEach(d => {
+      d.addEventListener('click', () => {
+        $$('#color-row .color-dot').forEach(x => x.classList.remove('selected'));
+        d.classList.add('selected');
+        chosen = d.dataset.color;
+      });
+    });
+    const recompute = () => {
+      const g = defaultGoals(
+        $('#f-age')?.value,
+        $('#f-gender')?.value,
+        $('#f-height')?.value,
+        $('#f-weight')?.value
+      );
+      const cal = $('#f-cal'), wat = $('#f-water');
+      if (cal && !cal.dataset.touched) cal.value = g.calorieGoal;
+      if (wat && !wat.dataset.touched) wat.value = g.waterGoalMl;
+    };
+    ['f-age','f-gender','f-height','f-weight'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', recompute);
+      if (el && el.tagName === 'INPUT') el.addEventListener('input', recompute);
+    });
+    ['f-cal','f-water'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => el.dataset.touched = '1');
+    });
+    const saveBtn = $('#save-profile');
+    if (saveBtn) saveBtn.addEventListener('click', () => {
+      const name = $('#f-name').value.trim();
+      const age = parseInt($('#f-age').value, 10);
+      const gender = $('#f-gender').value || '';
+      const heightCm = parseFloat($('#f-height').value) || null;
+      const weightKg = parseFloat($('#f-weight').value) || null;
+      const pin = ($('#f-pin').value || '').trim();
+      const cal = parseInt($('#f-cal').value, 10);
+      const water = parseInt($('#f-water').value, 10);
+      const color = chosen || PALETTE[0];
+      if (!name) return toast('Please enter a name', 'error');
+      if (!age || age < 2) return toast('Please enter a valid age', 'error');
+      if (heightCm !== null && (heightCm < 50 || heightCm > 250)) return toast('Height should be 50–250 cm', 'error');
+      if (weightKg !== null && (weightKg < 10 || weightKg > 250)) return toast('Weight should be 10–250 kg', 'error');
+      if (pin && !/^\d{4}$/.test(pin)) return toast('PIN must be exactly 4 digits', 'error');
+      const isEdit = route.current === 'editProfile';
+      const fields = { name, age, gender, heightCm, weightKg, pin, calorieGoal: cal, waterGoalMl: water, color };
+      if (isEdit) {
+        const u = state.users.find(x => x.id === route.data.id);
+        Object.assign(u, fields);
+      } else {
+        const id = uid();
+        state.users.push(Object.assign({ id }, fields));
+        state.active = id;
+      }
+      saveStore();
+      toast(isEdit ? 'Saved' : 'Profile created', 'success');
+      route.go(isEdit ? 'profiles' : 'home');
+    });
+    const delBtn = $('#delete-profile');
+    if (delBtn) delBtn.addEventListener('click', () => {
+      if (!confirm('Delete this profile and all its entries?')) return;
+      const id = route.data.id;
+      state.users = state.users.filter(u => u.id !== id);
+      state.entries = state.entries.filter(e => e.userId !== id);
+      if (state.active === id) state.active = null;
+      saveStore();
+      toast('Profile deleted', 'success');
+      route.go('profiles');
+    });
+  }
+
+  // -------- PIN entry --------
+  if (route.current === 'pin') {
+    $$('[data-key]').forEach(b => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.key;
+        let attempt = route.data.attempt || '';
+        if (k === '⌫') attempt = attempt.slice(0, -1);
+        else if (attempt.length < 4) attempt += k;
+        route.data.attempt = attempt;
+        if (attempt.length === 4) {
+          const user = state.users.find(u => u.id === route.data.userId);
+          if (user.pin === attempt) {
+            state.active = user.id; saveStore();
+            return route.go('home');
+          } else {
+            toast('Wrong PIN', 'error');
+            route.data.attempt = '';
+          }
+        }
+        render();
+      });
+    });
+  }
+
+  // -------- parent PIN gate --------
+  if (route.current === 'parentPin') {
+    const goBtn = $('#pp-go');
+    if (goBtn) goBtn.addEventListener('click', () => {
+      const v = $('#pp').value;
+      if (v === state.settings.parentPin) {
+        route.go('settings');
+      } else {
+        toast('Wrong PIN', 'error');
+      }
+    });
+  }
+
+  // -------- HOME --------
+  if (route.current === 'home') {
+    const cup = $('#add-cup');
+    if (cup) cup.addEventListener('click', () => {
+      const u = currentUser();
+      state.entries.push({ id: uid(), userId: u.id, type: 'water', ts: Date.now(), ml: CUP_ML });
+      saveStore();
+      toast('+ 1 cup of water', 'success');
+      render();
+    });
+  }
+
+  // -------- ADD FOOD: handled by the bind() override further down --------
+
+  // -------- SETTINGS --------
+  if (route.current === 'settings') {
+    $('#save-api').addEventListener('click', () => {
+      state.settings.apiKey = ($('#api-key').value || '').trim();
+      state.settings.model = $('#model').value;
+      saveStore();
+      toast('Saved', 'success');
+    });
+    $('#test-api').addEventListener('click', async () => {
+      const key = ($('#api-key').value || '').trim();
+      if (!key) return toast('Add an API key first', 'error');
+      try {
+        toast('Testing…');
+        await callAnthropic(key, $('#model').value, [
+          { role: 'user', content: [{ type: 'text', text: 'Reply with: OK' }] },
+        ]);
+        toast('Connection works!', 'success');
+      } catch (e) {
+        console.error(e);
+        toast('Test failed: ' + (e.message || 'unknown'), 'error');
+      }
+    });
+    $('#save-pin').addEventListener('click', () => {
+      const v = ($('#parent-pin').value || '').trim();
+      if (v && !/^\d{4,6}$/.test(v)) return toast('PIN must be 4–6 digits', 'error');
+      state.settings.parentPin = v;
+      saveStore();
+      toast('Saved', 'success');
+    });
+    $('#export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'snap-track-export.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+    $('#prune').addEventListener('click', () => {
+      const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+      const before = state.entries.length;
+      state.entries = state.entries.filter(e => e.ts >= cutoff);
+      saveStore();
+      toast(`Removed ${before - state.entries.length} old entr${(before - state.entries.length)===1?'y':'ies'}`, 'success');
+      render();
+    });
+    $('#reset').addEventListener('click', () => {
+      if (!confirm('Wipe ALL data (profiles + entries + key)? This cannot be undone.')) return;
+      state = defaultStore(); saveStore();
+      toast('Reset', 'success');
+      route.go('profiles');
+    });
+  }
+}
+
+// ---------- image compression ----------
+function compressImage(file, maxDim = 1024, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * ratio);
+        const h = Math.round(img.height * ratio);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---------- AI detection ----------
+async function detectFood(dataUrl) {
+  const apiKey = state.settings.apiKey;
+  const model = state.settings.model || 'claude-haiku-4-5-20251001';
+  if (!apiKey) throw new Error('No API key');
+  // strip data URL prefix
+  const m = /^data:(image\/[a-zA-Z]+);base64,(.+)$/.exec(dataUrl);
+  if (!m) throw new Error('Bad image');
+  const mediaType = m[1];
+  const b64 = m[2];
+
+  const sys = `You are a friendly nutrition assistant for kids' meals.
+Look at the photo and identify the food. Estimate the total calories for the visible portion.
+Be conservative and reasonable for typical kid-sized portions.
+Respond ONLY with strict JSON, no prose, in this exact shape:
+{"food":"short name","calories":number,"confidence":"low|medium|high","notes":"short note (size/quantity)"}`;
+
+  const messages = [{
+    role: 'user',
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } },
+      { type: 'text', text: 'Identify the food and estimate the total calories. Reply with the JSON only.' },
+    ],
+  }];
+
+  const resp = await callAnthropic(apiKey, model, messages, { system: sys, max_tokens: 300 });
+  const text = (resp.content || []).map(c => c.text || '').join('').trim();
+  // try to find JSON in the response
+  const jsonStr = text.match(/\{[\s\S]*\}/)?.[0];
+  if (!jsonStr) throw new Error('No JSON in reply');
+  const obj = JSON.parse(jsonStr);
+  return {
+    food: String(obj.food || '').slice(0, 80),
+    calories: Math.max(0, Math.round(+obj.calories || 0)),
+    confidence: ['low','medium','high'].includes(obj.confidence) ? obj.confidence : 'medium',
+    notes: String(obj.notes || '').slice(0, 120),
+  };
+}
+
+async function callAnthropic(apiKey, model, messages, opts = {}) {
+  const body = {
+    model,
+    max_tokens: opts.max_tokens || 256,
+    messages,
+  };
+  if (opts.system) body.system = opts.system;
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text();
+    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 180)}`);
+  }
+  return resp.json();
+}
+
+// ---------- save-food handler patch (proper async) ----------
+// We override the addFood save handler at bind-time with the async version below.
+const _origBind = bind;
+bind = function() {
+  _origBind();
+  if (route.current === 'addFood') {
+    const saveBtn = document.getElementById('save-food');
+    if (!saveBtn) return;
+    // Remove any previous handlers by cloning
+    const fresh = saveBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(fresh, saveBtn);
+    fresh.disabled = true;
+    let photoData = null;
+    const fileEl = document.getElementById('file');
+    const pickBtn = document.getElementById('pick-photo');
+    const frame = document.getElementById('photo-frame');
+    const aiArea = document.getElementById('ai-area');
+    const aiStatus = document.getElementById('ai-status');
+    const reBtn = document.getElementById('reanalyze');
+    const apiHint = document.getElementById('api-hint');
+    const nameEl = document.getElementById('food-name');
+    const calEl = document.getElementById('food-cal');
+    const notesEl = document.getElementById('food-notes');
+
+    // Re-wire pick + change because we replaced node references above
+    pickBtn.onclick = () => fileEl.click();
+    fileEl.onchange = async () => {
+      const f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      try {
+        photoData = await compressImage(f, 1024, 0.8);
+      } catch (e) {
+        toast('Could not read photo', 'error');
+        return;
+      }
+      frame.innerHTML = `<img src="${photoData}" alt="" />`;
+      aiArea.style.display = '';
+      fresh.disabled = false;
+      apiHint.style.display = state.settings.apiKey ? 'none' : '';
+      reBtn.style.display = state.settings.apiKey ? '' : 'none';
+      if (state.settings.apiKey) {
+        await runDetection(photoData);
+      } else {
+        aiStatus.textContent = 'Manual entry';
+        aiStatus.className = 'pill warn';
+      }
+    };
+    reBtn.onclick = () => { if (photoData) runDetection(photoData); };
+
+    async function runDetection(dataUrl) {
+      aiStatus.textContent = 'Looking…';
+      aiStatus.className = 'pill';
+      reBtn.disabled = true; fresh.disabled = true;
+      try {
+        const out = await detectFood(dataUrl);
+        nameEl.value = out.food || '';
+        calEl.value = out.calories || '';
+        notesEl.value = out.notes || '';
+        aiStatus.textContent = `Got it · ${out.confidence||'medium'} confidence`;
+        aiStatus.className = 'pill good';
+      } catch (e) {
+        console.error(e);
+        aiStatus.textContent = 'Could not detect — type it in';
+        aiStatus.className = 'pill warn';
+      } finally {
+        reBtn.disabled = false; fresh.disabled = false;
+      }
+    }
+
+    fresh.addEventListener('click', () => {
+      const u = currentUser();
+      if (!u) { route.go('profiles'); return; }
+      const name = (nameEl?.value || '').trim() || 'Food';
+      const cal = parseInt(calEl?.value, 10) || 0;
+      const notes = (notesEl?.value || '').trim();
+      if (!photoData && !name) { toast('Pick a photo or type a name', 'error'); return; }
+      state.entries.push({
+        id: uid(), userId: u.id, type: 'food', ts: Date.now(),
+        foodName: name, calories: cal, notes, photo: photoData,
+      });
+      saveStore();
+      toast('Meal saved', 'success');
+      route.go('home');
+    });
+  }
+};
+
+// ---------- boot ----------
+function boot() {
+  // first-run: show splash if no users; otherwise jump to picker / active
+  if (state.users.length === 0) route.go('splash');
+  else if (state.active && state.users.find(u => u.id === state.active)) route.go('home');
+  else route.go('profiles');
+}
+boot();
+</script>
+</body>
+</html>
